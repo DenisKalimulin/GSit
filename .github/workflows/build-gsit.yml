@@ -2,7 +2,7 @@ name: Build GSit JAR
 on:
   push:
     branches: ['build/gsit-3.7.0-20261223']
-    paths: ['.github/workflows/build-gsit.yml']
+    paths: ['.github/workflows/build-gsit.yml', 'core/**', 'resources/**']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - name: Test player-sit cooldown
+        run: |
+          mkdir -p /tmp/gsit-cooldown-test
+          javac -d /tmp/gsit-cooldown-test core/src/main/java/dev/geco/gsit/service/PlayerSitCooldown.java core/src/test/java/dev/geco/gsit/service/PlayerSitCooldownTest.java
+          java -cp /tmp/gsit-cooldown-test dev.geco.gsit.service.PlayerSitCooldownTest
       - name: Build development JAR
         run: ./gradlew --no-daemon --no-parallel --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g shadowJarDev
       - name: Verify artifact
@@ -27,7 +32,7 @@ jobs:
           sha256sum build/libs/*.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: GSit-3.7.0
+          name: GSit-3.7.0-cooldown
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 7

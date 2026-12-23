@@ -41,6 +41,7 @@ public class ConfigService {
     public boolean PS_ALLOW_SIT;
     public boolean PS_ALLOW_SIT_NPC;
     public long PS_MAX_STACK;
+    public int PS_COOLDOWN_SECONDS;
     public boolean PS_SNEAK_EJECTS;
     public boolean PS_BOTTOM_RETURN;
     public boolean PS_EMPTY_HAND_ONLY;
@@ -119,6 +120,7 @@ public class ConfigService {
         PS_ALLOW_SIT = gSitMain.getConfig().getBoolean("Options.PlayerSit.allow-sit", true);
         PS_ALLOW_SIT_NPC = gSitMain.getConfig().getBoolean("Options.PlayerSit.allow-sit-npc", true);
         PS_MAX_STACK = gSitMain.getConfig().getLong("Options.PlayerSit.max-stack", 0);
+        PS_COOLDOWN_SECONDS = Math.max(0, gSitMain.getConfig().getInt("Options.PlayerSit.cooldown-seconds", 1));
         PS_SNEAK_EJECTS = gSitMain.getConfig().getBoolean("Options.PlayerSit.sneak-ejects", true);
         PS_BOTTOM_RETURN = gSitMain.getConfig().getBoolean("Options.PlayerSit.bottom-return", false);
         PS_EMPTY_HAND_ONLY = gSitMain.getConfig().getBoolean("Options.PlayerSit.empty-hand-only", true);

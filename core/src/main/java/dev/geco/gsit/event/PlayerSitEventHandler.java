@@ -43,7 +43,11 @@ public class PlayerSitEventHandler implements Listener {
     public void playerDeathEvent(PlayerDeathEvent event) { gSitMain.getPlayerSitService().stopPlayerSit(event.getEntity(), StopReason.DEATH); }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void playerQuitEvent(PlayerQuitEvent event) { gSitMain.getPlayerSitService().stopPlayerSit(event.getPlayer(), StopReason.DISCONNECT); }
+    public void playerQuitEvent(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        gSitMain.getPlayerSitService().stopPlayerSit(player, StopReason.DISCONNECT);
+        gSitMain.getPlayerSitService().clearPlayerSitCooldown(player.getUniqueId());
+    }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void playerTeleportEvent(PlayerTeleportEvent event) { gSitMain.getPlayerSitService().stopPlayerSit(event.getPlayer(), StopReason.TELEPORT); }

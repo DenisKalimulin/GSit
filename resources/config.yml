@@ -68,6 +68,9 @@ Options:
     # Maximum number of players that can be stacked (0 = unlimited)
     max-stack: 0
 
+    # Delay before a player can sit on another player again after dismounting (seconds, 0 = disabled)
+    cooldown-seconds: 1
+
     # Force eject passengers when sneaking
     sneak-ejects: true
 

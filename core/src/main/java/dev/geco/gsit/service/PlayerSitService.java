@@ -28,6 +28,7 @@ public class PlayerSitService {
     private final HashMap<UUID, AbstractMap.SimpleImmutableEntry<UUID, List<UUID>>> topToBottomStacks = new HashMap<>();
     private final Set<Player> preventDismountStackPlayers = new HashSet<>();
     private final HashMap<String, Long> spawnTimes = new HashMap<>();
+    private final PlayerSitCooldown cooldown = new PlayerSitCooldown(System::nanoTime);
     private int playerSitCount = 0;
     private long playerSitTime = 0;
 
@@ -50,9 +51,13 @@ public class PlayerSitService {
         bottomToTopStacks.clear();
         topToBottomStacks.clear();
         preventDismountStackPlayers.clear();
+        cooldown.clearAll();
     }
 
+    public void clearPlayerSitCooldown(UUID playerId) { cooldown.clear(playerId); }
+
     public boolean sitOnPlayer(Player player, Player target) {
+        if(cooldown.isActive(player.getUniqueId(), gSitMain.getConfigService().PS_COOLDOWN_SECONDS)) return false;
         if(!gSitMain.getEntityUtil().isPlayerSitLocationValid(target.getLocation())) return false;
 
         PrePlayerPlayerSitEvent prePlayerPlayerSitEvent = new PrePlayerPlayerSitEvent(player, target);
@@ -90,6 +95,7 @@ public class PlayerSitService {
             source.eject();
             bottomToTopStacks.remove(source.getUniqueId());
             topToBottomStacks.remove(passengers.getKey());
+            if(stopReason != StopReason.PLUGIN) cooldown.markDismount(passengers.getKey(), gSitMain.getConfigService().PS_COOLDOWN_SECONDS);
             for(UUID passenger : passengers.getValue()) {
                 Entity passengerEntity = Bukkit.getEntity(passenger);
                 if(passengerEntity == null) continue;
@@ -108,6 +114,7 @@ public class PlayerSitService {
             source.leaveVehicle();
             topToBottomStacks.remove(source.getUniqueId());
             bottomToTopStacks.remove(vehicles.getKey());
+            if(stopReason != StopReason.PLUGIN) cooldown.markDismount(source.getUniqueId(), gSitMain.getConfigService().PS_COOLDOWN_SECONDS);
             for(UUID vehicle : vehicles.getValue()) {
                 Entity vehicleEntity = Bukkit.getEntity(vehicle);
                 if(vehicleEntity == null) continue;
