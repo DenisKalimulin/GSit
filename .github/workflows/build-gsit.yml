@@ -7,32 +7,65 @@ permissions:
   contents: read
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [paper-1.21.11, universal]
+    name: Build ${{ matrix.variant }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
       - name: Test player-sit cooldown
         run: |
           mkdir -p /tmp/gsit-cooldown-test
-          javac -d /tmp/gsit-cooldown-test core/src/main/java/dev/geco/gsit/service/PlayerSitCooldown.java core/src/test/java/dev/geco/gsit/service/PlayerSitCooldownTest.java
+          javac --release 16 -d /tmp/gsit-cooldown-test core/src/main/java/dev/geco/gsit/service/PlayerSitCooldown.java core/src/test/java/dev/geco/gsit/service/PlayerSitCooldownTest.java
           java -cp /tmp/gsit-cooldown-test dev.geco.gsit.service.PlayerSitCooldownTest
+      - name: Prepare build toolchains
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          # Paperweight beta.23 requires Java 21+ for its mapping worker.
+          # Keep each module's options.release unchanged for server compatibility.
+          sed -i -E 's/JavaLanguageVersion.of\((17|18|20)\)/JavaLanguageVersion.of(21)/g' mcv/*/build.gradle.kts
+          # For MagicMC, also build the requested version independently of legacy NMS.
+          if [ "$VARIANT" = "paper-1.21.11" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build.gradle.kts")
+          lines = p.read_text().splitlines(keepends=True)
+          kept = [line for line in lines if 'api(project(":v' not in line or 'api(project(":v1_21_11",' in line]
+          assert sum('api(project(":v' in line for line in kept) == 1
+          p.write_text("".join(kept))
+          PY
+          fi
       - name: Build development JAR
         run: ./gradlew --no-daemon --no-parallel --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g shadowJarDev
       - name: Verify artifact
+        env:
+          VARIANT: ${{ matrix.variant }}
         run: |
           ls -lh build/libs/*.jar
-          jar tf build/libs/*.jar | grep -Fx config.yml
-          jar tf build/libs/*.jar | grep -Fx plugin.yml
+          jar tf build/libs/*.jar > /tmp/gsit-jar-entries.txt
+          grep -Fx config.yml /tmp/gsit-jar-entries.txt
+          grep -Fx plugin.yml /tmp/gsit-jar-entries.txt
+          grep -Fx dev/geco/gsit/service/PlayerSitCooldown.class /tmp/gsit-jar-entries.txt
+          grep -Fx dev/geco/gsit/mcv/v1_21_11/entity/SeatEntity.class /tmp/gsit-jar-entries.txt
+          if [ "$VARIANT" = "universal" ]; then
+            grep -Fx dev/geco/gsit/mcv/v1_17_1/entity/SeatEntity.class /tmp/gsit-jar-entries.txt
+            grep -Fx dev/geco/gsit/mcv/v26_3/entity/SeatEntity.class /tmp/gsit-jar-entries.txt
+          fi
+          unzip -p build/libs/*.jar config.yml | grep 'cooldown-seconds: 1'
           sha256sum build/libs/*.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: GSit-3.7.0-cooldown
+          name: GSit-3.7.0-cooldown-${{ matrix.variant }}
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 7
